@@ -4,6 +4,12 @@
   "symbol": "uTON",
   "master": "EQAfF5j3JMIpZlLmACv7Ub7RH7WmiVMuV4ivcgNYHvNnqHTz",
   "decimals": 9,
+  "archive": {
+    "since": "2026-03-20",
+    "reason": "restaking_discontinued",
+    "source": "https://t.me/utonic_uton/143",
+    "tvl": {"usd": 29227, "asOf": "2026-11-28", "source": "https://defillama.com/protocol/utonic"}
+  },
   "github": {
     "owner": "Freebielife",
     "repo": "UTON"

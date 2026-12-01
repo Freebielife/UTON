@@ -1,6 +1,7 @@
 :root{color-scheme:light;--ink:#101721;--muted:#536372;--paper:#f8fafc;--line:#cbd5df;--blue:#30a1f5;--link:#075d9b;--night:#090b0e;--graphite:#10151c;--green:#1e6b51;--red:#df0000;--orange:#975019;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--night)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.archive-notice{margin:12px 0 18px;padding:14px 16px;border:1px solid #f0b45b88;border-radius:12px;background:#272116;color:#fce6be;overflow-wrap:anywhere}.archive-notice strong{display:block;color:#ffd18a;font-size:17px;margin-bottom:5px}.archive-notice p{margin-bottom:6px;font-size:14px}.archive-notice a{color:#ffd18a;font-size:13px}.archive-tvl-card{padding:12px 0;overflow-wrap:anywhere}.archive-tvl-card strong{font-size:24px}.archive-tvl-card p{margin:4px 0}.archive-unverified{color:#ffd18a!important;white-space:normal;overflow-wrap:anywhere}#archiveVolumePeriod{font-size:12px;margin:6px 0}#market #lastPrice{overflow-wrap:anywhere;font-size:clamp(18px,4vw,30px)}
 html{scroll-behavior:smooth;scroll-padding-top:82px}
 body{margin:0;background:var(--night)}
 .wrap{width:min(1220px,calc(100% - 64px));margin-inline:auto}

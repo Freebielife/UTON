@@ -224,6 +224,8 @@ const texts = {
 };
 let feedKind="all";
 texts.ru.projectChannel="Канал проекта";texts.en.projectChannel="Project channel";
+Object.assign(texts.ru,{intro:'Архив операций uTON — токена ликвидного рестейкинга UTONIC.',archiveTitle:'🟠 Архив · Рестейкинг прекращён',archiveText:'С 20 марта 2026 года услуги рестейкинга UTONIC прекращены согласно объявлению проекта. Обсерватория сохраняет подтверждённую историю и не рекомендует покупку.',archiveAnnouncement:'Объявление проекта от 4 марта 2026',archiveTvlDate:'TVL протокола · снимок на 28.11.2026. Не капитализация uTON.',archiveTvlSource:'Источник: DefiLlama',price:'Последняя историческая сделка',navMarket:'📈 История',navSupply:'TVL протокола',supplyTitle:'TVL протокола UTONIC',volumeTitle:'Исторический объём сделок',summary:'📊 Последние индексированные 24 часа'});
+Object.assign(texts.en,{intro:'Archive of uTON, the UTONIC liquid restaking token.',archiveTitle:'🟠 Archived · Restaking discontinued',archiveText:'UTONIC announced that restaking services would cease on 20 March 2026. This observatory preserves verified history and does not promote purchases.',archiveAnnouncement:'Project announcement · 4 March 2026',archiveTvlDate:'Protocol TVL · snapshot on 28 Nov 2026. Not uTON market cap.',archiveTvlSource:'Source: DefiLlama',price:'Last historical trade',navMarket:'📈 History',navSupply:'Protocol TVL',supplyTitle:'UTONIC protocol TVL',volumeTitle:'Historical trade volume',summary:'📊 Last indexed 24 hours'});
 const $=id=>document.getElementById(id);
 function decodeEmbeddedSnapshot(text){
  const obj=JSON.parse(text);
@@ -609,78 +611,19 @@ function holderSupplyWarning(){
 }
 function burnDecodeWarning(){return snapshot.refreshStatus?.burns?.error==='BurnNotificationDecodeMismatch'?(lang==='ru'?'Часть уведомлений о сжигании не удалось подтвердить: сохранены только проверенные данные.':'Some burn notifications could not be verified; only previously verified data is retained.'):null;}
 function chart(){
- const section=snapshot.trades, model=marketCapSeries(snapshot,ranges[period],60,currency), {start,end,points}=model;
- const capWithUnit=n=>capFormat(n)+' '+currency;
- $('chartUnit').textContent=(lang==='ru'?'Оценка':'Estimate')+' · '+currency;
- $('lastPrice').textContent=model.latestCap!==null?capWithUnit(model.latestCap):'—';
- const change=$('capChange');change.textContent=model.change===null?'':(model.change>=0?'+':'')+format(model.change,2)+'%';
- change.className='capChange '+(model.change===null?'':model.change>=0?'capPositive':'capNegative');
- $('capPeriod').textContent=holderSupplyWarning()||(!points.length?t('no'):model.partial?t('capPartial')+' · '+t('since')+' '+stamp(points[0].time):t('periodNames')[period]);
- $('capLow').textContent=model.low===undefined?'':t('capLow')+' · '+capWithUnit(model.low);
- $('capHigh').textContent=model.high===undefined?'':t('capHigh')+' · '+capWithUnit(model.high);
- const plot=$('plot');plot.replaceChildren();
- const width=Math.max(240,plot.clientWidth||800),left=8,right=width-76,top=20,bottom=184;
- const box=svg('svg',{viewBox:`0 0 ${width} 238`,preserveAspectRatio:'none',role:'group','aria-label':t('chart')});
- const x=time=>left+(time-start)/ranges[period]*(right-left);
- // The chart stays interactive; public technical readout has been removed.
- const colour=model.change===null||model.change>=0?'#38dda0':'#ff2020';
- $('market').style.setProperty('--chart-colour',colour);
- if(points.length){
-   const pad=(model.high-model.low)*.12||Math.max(model.low*.015,1e-12);
-   const min=Math.max(0,model.low-pad),max=model.high+pad;
-   const y=value=>bottom-(value-min)/(max-min)*(bottom-top);
-   for(let i=0;i<4;i++){
-     const value=max-(max-min)*i/3, height=y(value);
-     box.append(svg('path',{d:`M${left} ${height}H${right}`,stroke:'#344b5b','stroke-dasharray':'2 6'}));
-     const label=svg('text',{x:right+9,y:height+4});label.textContent=capFormat(value,true);box.append(label);
-   }
-   const defs=svg('defs',{}),gradient=svg('linearGradient',{id:'capFill',x1:0,y1:0,x2:0,y2:1});
-   gradient.append(svg('stop',{offset:'0%', 'stop-color':colour,'stop-opacity':'.26'}),svg('stop',{offset:'100%','stop-color':colour,'stop-opacity':'.015'}));defs.append(gradient);box.append(defs);
-   const coords=points.map(p=>[x(p.time),y(p.cap)]),last=coords.at(-1),first=coords[0];
-   box.append(svg('path',{d:`M${left} ${first[1]}H${right}`,stroke:'#7290a2','stroke-opacity':'.45','stroke-dasharray':'5 6'}));
-   const line=coords.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' ');
-   box.append(svg('path',{d:line+`L${right} ${last[1]}L${right} ${bottom+2}L${first[0]} ${bottom+2}Z`,fill:'url(#capFill)'}));
-   if(coords.length>1)box.append(svg('path',{d:line,fill:'none',stroke:colour,'stroke-width':2.7,'stroke-linejoin':'round','stroke-linecap':'round'}));
-   if(last[0]<right)box.append(svg('path',{d:`M${last[0]} ${last[1]}H${right}`,stroke:colour,'stroke-width':1.5,'stroke-dasharray':'4 5',opacity:'.7'}));
-   box.append(svg('circle',{cx:last[0],cy:last[1],r:4,fill:colour,stroke:'#e6fff5','stroke-width':1.5}));
-   const cursorLine=svg('path',{stroke:'#c0d6e1','stroke-dasharray':'3 4',visibility:'hidden'});
-   const cursor=svg('circle',{r:5,fill:'#10151c',stroke:colour,'stroke-width':3,visibility:'hidden'});box.append(cursorLine,cursor);
-   let active=points.length-1;
-   function inspect(i){
-     active=i;const p=points[i],pos=coords[i];
-     cursor.setAttribute('cx',pos[0]);cursor.setAttribute('cy',pos[1]);cursor.setAttribute('visibility','visible');
-     cursorLine.setAttribute('d',`M${pos[0]} ${top}V${bottom}`);cursorLine.setAttribute('visibility','visible');
-     // Cursor only: transaction details remain available in the operations feed.
-   }
-   inspect(active);
-   box.setAttribute('tabindex','0');box.setAttribute('aria-description',t('pointHint'));
-   function pointer(e){
-     if(e.target.closest('.marker'))return;
-     const rect=box.getBoundingClientRect(),at=(e.clientX-rect.left)*width/rect.width;
-     inspect(coords.reduce((best,p,i)=>Math.abs(p[0]-at)<Math.abs(coords[best][0]-at)?i:best,0));
-   }
-   box.addEventListener('pointerdown',pointer);
-   box.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e)});
-   box.addEventListener('keydown',e=>{
-     if(e.target!==box||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-     e.preventDefault();inspect(Math.max(0,Math.min(active+(e.key==='ArrowLeft'?-1:1),points.length-1)));
-   });
- }else{const label=svg('text',{x:left,y:100});label.textContent=t('no');box.append(label)}
- for(const r of burnRows().filter(r=>r.time>=start&&r.time<=end)){
-   const g=svg('a',{href:'https://gram.org/tx/'+r.tx,class:'marker','aria-label':t('burn')+' '+format(r.tokenAmount)+' uTON'});
-   const cx=Math.max(12,Math.min(right,x(r.time)));
-   g.append(svg('rect',{x:cx-11,y:191,width:25,height:25,rx:6,fill:'#ffedd9'}));
-   const icon=svg('text',{x:cx-7,y:209,style:'font-size:15px'});icon.textContent='🔥';g.append(icon);
-   // Burn markers now link straight to the chain explorer without a readout.
-   box.append(g);
- }
- const axisTime=seconds=>Number.isFinite(seconds)?new Date(seconds*1000).toLocaleString(lang,period===0?{hour:'2-digit',minute:'2-digit'}:period===1?{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'2-digit'}):'—';
- for(const [pos,time,anchor] of [[left,start,'start'],[width-3,end,'end']]){
-   const label=svg('text',{x:pos,y:234,'text-anchor':anchor});label.textContent=axisTime(time);box.append(label);
- }
- plot.append(box);
- volumeBars(start,end,width,left,right);
-
+ const section=snapshot.trades;
+ const rows=(section?.rows||[]).filter(r=>['buy','sell'].includes(r.kind)&&Number(r.ton)>0&&Number(r.tokenAmount)>0);
+ const last=rows.reduce((a,r)=>!a||r.time>a.time?r:a,null);
+ const ru=lang==='ru';
+ const observed=last?Number(last.ton)/Number(last.tokenAmount):null;
+ $('lastPrice').textContent=observed===null?'—':new Intl.NumberFormat(lang,{maximumSignificantDigits:6}).format(observed)+' TON / uTON';
+ $('capChange').textContent='';
+ $('capPeriod').textContent=(last?(ru?'Последняя сделка: ':'Last trade: ')+stamp(last.time)+' · ':'')+
+   (ru?'Историческая котировка, не текущая рыночная цена. Капитализация не оценивается.':'Historical quote, not a current market price. Market cap is not valued.');
+ const end=last?.time||section?.asOf||Math.floor(Date.now()/1000),start=end-ranges[period];
+ $('archiveVolumePeriod').textContent=stamp(start)+' — '+stamp(end);
+ const width=Math.max(240,$('tradeVolume').clientWidth||800);
+ volumeBars(start,end,width,8,width-8);
 }
 /* Shared compact animated buying and selling icons. */
 function trendMark(kind){
@@ -705,9 +648,9 @@ function stats(){
    [t("buys"),buys.length,t("volumeUnit")+" · "+format(sum(buys,"ton"))+" TON",trades,"buy"],
    [t("sells"),sells.length,t("volumeUnit")+" · "+format(sum(sells,"ton"))+" TON",trades,"sell"],
    ["👛 "+t("people"),count(buys)+" / "+count(sells),t("buyers")+" / "+t("sellersLabel"),trades,""],
-   [t("burnedTotal"),format(sum(within(burns),"project")),t("events")+" · "+within(burns).length,burns,"burn"]];
+   [t("burnedTotal"),format(sum(within(burns),"tokenAmount")),t("events")+" · "+within(burns).length,burns,"burn"]];
  $("stats").replaceChildren(...values.map(([label,value,detail,source,cls])=>{
-   const complete=source&&source.since<=source.asOf-day, item=el("div",undefined,"stat");
+   const complete=source&&source.since<=source.asOf-day&&!(cls==='burn'&&(snapshot.errors||[]).some(x=>x==='burns'||x==='zeroBurns')), item=el("div",undefined,"stat");
    const heading=el("span",undefined,"statHeading "+cls);
    heading.append(document.createTextNode(label));
    if(cls==="buy"||cls==="sell")heading.append(trendMark(cls));
@@ -1058,10 +1001,13 @@ function renderPools(){
     actions.append(link("https://www.geckoterminal.com/ton/pools/"+encodeURIComponent(pool.address),words.analytics),
       link("https://gram.org/address/"+encodeURIComponent(pool.address),words.contract));
     card.append(actions);
-    if(pool.liquidityUsd!=null)card.append(el("p",words.liquidity+" · $"+format(pool.liquidityUsd,2),"poolLiquidity"));
+    const anomalous=address===rawLookupAddress('EQAFtHbCijOLTtYwdhWTuGqQNXRpanDm5V6DhdHXp1etPJtL');
+    if(anomalous)card.append(el("p",lang==='ru'?'Ликвидность не подтверждена · исключена из оценки':'Liquidity unverified · excluded from valuation','poolLiquidity archive-unverified'));
+    else if(pool.liquidityUsd!=null)card.append(el("p",words.liquidity+" · $"+format(pool.liquidityUsd,2),"poolLiquidity"));
     grid.append(card);
   }
   grid.hidden=!grid.childElementCount;
+  if(section?.asOf)$("poolChecked").textContent=words.checked+' · '+stamp(section.asOf);
 }
 function renderSupply(){
   const frozen=snapshot.vesting?.reserved;

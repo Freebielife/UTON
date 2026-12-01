@@ -51,6 +51,19 @@ jobs:
         run: |
           python3 build.py
           python3 verify.py
+      - name: Verify archive layout and links
+        if: github.event_name == 'push'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save playwright
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --with-deps
+          fi
+          node tests/archive-layout.cjs
+      - name: Publish verified snapshot
+        run: |
           python3 scripts/publish_snapshot.py
       - name: Report partial collection
         if: steps.collect.outcome == 'failure'
