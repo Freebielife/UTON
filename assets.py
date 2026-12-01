@@ -77,6 +77,15 @@ def resolved_domain(owner, *, strict=False):
 class HolderSupplyMismatch(ValueError):
     """Indexed wallet balance exceeds the master contract total supply."""
 
+    def __init__(self, wallet, balance, supply):
+        self.details = {"wallet": wallet, "balance": token_amount(balance),
+                        "reportedSupply": token_amount(supply)}
+        super().__init__(f"Holder {wallet}: {balance} base units exceeds total supply {supply}")
+
+
+class BurnNotificationDecodeMismatch(ValueError):
+    """The accepted notification cannot be mapped to a verified standard burn."""
+
 
 def holders():
     info = fetch("/jettons/" + MASTER)
@@ -95,7 +104,7 @@ def holders():
         address = raw_address(owner["address"])
         units = int(item["balance"])
         if units > supply:
-            raise HolderSupplyMismatch(f"Holder {address}: {units} base units exceeds total supply {supply}")
+            raise HolderSupplyMismatch(address, units, supply)
         if address in seen or units < 0:
             raise ValueError("Unexpected holder balance or duplicate owner")
         seen.add(address)
@@ -115,14 +124,22 @@ def confirmed_burn(tx):
         return None
     if raw_address(msg["destination"]["address"]) != MASTER_RAW:
         raise ValueError("Burn notification destination mismatch")
-    body = msg["decoded_body"]
     tx_hash = tx["hash"].lower()
     if not re.fullmatch(r"[0-9a-f]{64}", tx_hash):
         raise ValueError("Malformed transaction hash")
-    amount = token_amount(body["amount"])
-    if amount == "0":
-        return None
-    return {"kind": "burn", "time": int(tx["utime"]), "tx": tx_hash, "wallet": raw_address(body["sender"]),
+    try:
+        body = msg["decoded_body"]
+        if msg.get("decoded_op_name") not in (None, "jetton_burn_notification"):
+            raise ValueError("Nonstandard operation decoder")
+        amount = token_amount(body["amount"])
+        if amount == "0":
+            return None
+        wallet = raw_address(body["sender"])
+    except (KeyError, TypeError, ValueError) as error:
+        # uTON delegates burns to protocol proxies; an opcode match alone is
+        # insufficient. Never guess an owner or amount from misdecoded fields.
+        raise BurnNotificationDecodeMismatch(f"Unverified burn notification {tx_hash}: {error}") from error
+    return {"kind": "burn", "time": int(tx["utime"]), "tx": tx_hash, "wallet": wallet,
             "name": None, "tokenAmount": amount}
 
 

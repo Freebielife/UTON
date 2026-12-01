@@ -74,6 +74,10 @@ def refresh() -> dict:
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             errors.add(key)
             snap["refreshStatus"][key].update(ok=False, error=type(exc).__name__, lastSuccess=prior.get("asOf"))
+            if isinstance(exc, assets.HolderSupplyMismatch):
+                snap["refreshStatus"][key]["details"] = exc.details
+            if isinstance(exc, assets.BurnNotificationDecodeMismatch):
+                snap["refreshStatus"][key]["reason"] = str(exc)[:200]
             snap["errors"] = sorted(errors)
             print(key, "UNAVAILABLE", type(exc).__name__, str(exc)[:200], flush=True)
 

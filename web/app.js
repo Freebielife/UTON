@@ -601,9 +601,13 @@ function rankPosition(index,previous){
 }
 
 function holderSupplyWarning(){
- return snapshot.refreshStatus?.holders?.error === "HolderSupplyMismatch"
-  ? (lang === "ru" ? "Баланс кошелька превышает выпуск, указанный контрактом. Рейтинг холдеров и капитализация недоступны до согласования данных." : "A wallet balance exceeds the supply reported by the contract. Holder rankings and market cap are unavailable until the data agrees.") : null;
+ const status=snapshot.refreshStatus?.holders;
+ if(status?.error!=="HolderSupplyMismatch")return null;
+ const detail=status.details;
+ const values=detail?` (${format(detail.balance)} > ${format(detail.reportedSupply)} uTON)`:"";
+ return (lang === "ru" ? "Баланс кошелька превышает выпуск, указанный контрактом" : "A wallet balance exceeds the supply reported by the contract")+values+(lang==='ru'?". Рейтинг и капитализация недоступны до согласования данных.":". Rankings and market cap are unavailable until the data agrees.");
 }
+function burnDecodeWarning(){return snapshot.refreshStatus?.burns?.error==='BurnNotificationDecodeMismatch'?(lang==='ru'?'Часть уведомлений о сжигании не удалось подтвердить: сохранены только проверенные данные.':'Some burn notifications could not be verified; only previously verified data is retained.'):null;}
 function chart(){
  const section=snapshot.trades, model=marketCapSeries(snapshot,ranges[period],60,currency), {start,end,points}=model;
  const capWithUnit=n=>capFormat(n)+' '+currency;
@@ -805,6 +809,7 @@ function list(){
  const needed=feedKind==="burn"?["burns","zeroBurns"]:feedKind==="all"?["trades","burns","zeroBurns"]:["trades"];
  const feedUnavailable=needed.some(key=>!snapshot[key]||(snapshot.errors||[]).includes(key));
  if(!combined.length)$("feed").append(el("p",feedUnavailable?t("no"):t(large?"noLargeTrades":$("feedDomains").checked||selectedBadgeFilters.size?"noneTagged":"none"),"empty"));
+ if((feedKind==='burn'||feedKind==='all')&&burnDecodeWarning())$("feed").prepend(el("p",burnDecodeWarning(),"empty"));
  const more=$("more");
  more.hidden=combined.length<=10;
  more.setAttribute("aria-expanded",String(expanded));
@@ -1122,7 +1127,7 @@ function renderSyncStatus(){
    const part=snapshot[key],unavailable=(snapshot.errors||[]).includes(key);
    return el('p',label+': '+(part?.asOf?stamp(part.asOf):(ru?'нет данных':'unavailable'))+(unavailable?(ru?' (ошибка обновления)':' (refresh failed)'):''));
  }));
- $('syncDetail').textContent=holderSupplyWarning()||detail;
+ $('syncDetail').textContent=[holderSupplyWarning()||detail,burnDecodeWarning()].filter(Boolean).join(' · ');
  $('syncStatus').title=asOf?stamp(asOf):'';
  $('refreshData').textContent=loading?(ru?'Загрузка…':'Loading…'):(ru?'Обновить':'Refresh');
  $('refreshData').disabled=loading;
