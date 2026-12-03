@@ -808,6 +808,8 @@ function ranks(){
    }
    return entry;
  }));
+ if(!isHolder&&!isService&&snapshot.offlinePreview&&source?.since>source.asOf-sellerDays*day)
+   $("rank").prepend(el("p",t("partial")+" · "+t("since")+" "+stamp(source.since),"empty"));
  const more=$("holdersMore");
  more.hidden=!isHolder||data.length<=10;
  more.setAttribute("aria-expanded",String(holdersExpanded));
@@ -1073,7 +1075,7 @@ function renderSyncStatus(){
    const part=snapshot[key],unavailable=(snapshot.errors||[]).includes(key);
    return el('p',label+': '+(part?.asOf?stamp(part.asOf):(ru?'нет данных':'unavailable'))+(unavailable?(ru?' (ошибка обновления)':' (refresh failed)'):''));
  }));
- $('syncDetail').textContent=[holderSupplyWarning()||detail,burnDecodeWarning()].filter(Boolean).join(' · ');
+ $('syncDetail').textContent=[holderSupplyWarning()||detail,burnDecodeWarning(),snapshot.offlinePreview?(ru?'Автономная копия: история и метки ограничены до загрузки полной версии.':'Offline copy: history and wallet labels are limited until the full snapshot loads.'):null].filter(Boolean).join(' · ');
  $('syncStatus').title=asOf?stamp(asOf):'';
  $('refreshData').textContent=loading?(ru?'Загрузка…':'Loading…'):(ru?'Обновить':'Refresh');
  $('refreshData').disabled=loading;
